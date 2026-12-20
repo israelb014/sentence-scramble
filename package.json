@@ -1,0 +1,21 @@
+{
+  "name": "sentence-scramble",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/build-sw.mjs",
+    "preview": "vite preview --port 4391",
+    "test": "node --test tests/unit/*.test.js",
+    "icons": "node scripts/icons.mjs",
+    "e2e": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^8.4.4"
+  }
+}
