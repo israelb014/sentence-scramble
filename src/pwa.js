@@ -19,12 +19,13 @@ export async function promptInstall() {
 
 export function registerSW(showUpdate) {
   if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
-  let reloading = false;
+  let wanted = false, reloading = false;
+  // reload only when the user tapped Update (not when the first service worker takes control)
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading) return; reloading = true; location.reload();
+    if (!wanted || reloading) return; reloading = true; location.reload();
   });
   navigator.serviceWorker.register('./sw.js').then((reg) => {
-    const offer = (w) => showUpdate(() => w.postMessage({ type: 'SKIP_WAITING' }));
+    const offer = (w) => showUpdate(() => { wanted = true; w.postMessage({ type: 'SKIP_WAITING' }); });
     if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;

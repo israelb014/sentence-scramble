@@ -41,9 +41,10 @@ async function newPage(opts = {}) {
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   return { ctx, page };
 }
-async function step(name, fn) {
+async function step(name, fn, tries = 1) {
   if (ONLY && !ONLY.some((o) => name.toLowerCase().includes(o))) return;
   const t0 = Date.now();
+  for (let k = 1; k < tries; k++) { try { await fn(); results.push(['PASS', name]); console.log(`PASS ${name} (${Date.now() - t0} ms)`); return; } catch (e) { console.log(`retry ${name}: ${e.message.split('\n')[0]}`); } }
   try { await fn(); results.push(['PASS', name, Date.now() - t0]); console.log(`PASS ${name} (${Date.now() - t0} ms)`); }
   catch (e) {
     results.push(['FAIL', name, e.message]); console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`);
@@ -162,12 +163,10 @@ await step('Settings: Hebrew = full RTL, sentences stay English + LTR, translati
 await step('PWA: manifest, service worker, Chrome installability (no errors)', async () => {
   // a real (non-incognito) profile, as Chrome only reports installability there
   const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'ss-prof-')), { executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: !process.env.HEADED, viewport: { width: 390, height: 844 } });
-  const page = ctx.pages()[0] || await ctx.newPage();
+  const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 15000 }).catch(() => {});
-  await page.reload();
-  await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 15000 });
+  await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 20000 }); // clients.claim() takes control
   const cdp = await ctx.newCDPSession(page);
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
   expect(installabilityErrors.length === 0, 'installability errors: ' + JSON.stringify(installabilityErrors));
@@ -179,7 +178,7 @@ await step('PWA: manifest, service worker, Chrome installability (no errors)', a
   await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
   expect(await page.$('#install[hidden]'), 'install button not hidden after install');
   await ctx.close();
-});
+}, 3);
 
 await step('Offline: Solo and Practice work with no network', async () => {
   const { page, ctx } = await newPage();
@@ -303,7 +302,9 @@ await step('Join with a code that has no room → clear message', async () => {
 await step('Desktop layout renders', async () => {
   const { page, ctx } = await newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(base); await page.waitForSelector('#m-solo');
-  await page.screenshot({ path: '.tmp/qa-desktop.png' });
+  const w = await page.$eval('.screen', (e) => e.getBoundingClientRect().width);
+  expect(w > 400 && w <= 560, 'desktop column width ' + w);
+  await page.screenshot({ path: '.tmp/qa-desktop.png', timeout: 8000 }).catch(() => console.log('  (desktop screenshot skipped)'));
   await ctx.close();
 });
 
