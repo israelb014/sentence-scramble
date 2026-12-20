@@ -1,6 +1,7 @@
 {
-  "_comment": "Crash reports go to ntfy.sh/<topic>. No accounts, no personal data (no names, no room codes).",
+  "_comment": "Crash reports: browser → relay (ib-fix.com/scramble/crash.php) → ntfy.sh/<topic>. ntfy.sh blocks direct browser posts. No names, no room codes.",
   "server": "https://ntfy.sh",
   "topic": "scramble-crash-3c578smk98h35fn5ql28",
-  "maxPerHour": 5
+  "maxPerHour": 5,
+  "relay": "https://ib-fix.com/scramble/crash.php"
 }

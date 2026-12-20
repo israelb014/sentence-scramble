@@ -25,4 +25,4 @@ Every push to `main` runs the tests and deploys to GitHub Pages. Every deploy ch
 
 `ibfix/scramble/` is the short link `ib-fix.com/scramble` (PHP redirect), deployed by `.github/workflows/ibfix.yml` over FTPS when the `IBFIX_FTP_USERNAME` / `IBFIX_FTP_PASSWORD` secrets exist.
 
-Crash reports: ntfy topic in `config/crash.json` (no names or room codes are sent).
+Crash reports: browser → `ibfix/scramble/crash.php` (relay on ib-fix.com) → ntfy topic in `config/crash.json`. ntfy.sh blocks posts sent straight from browsers. No names or room codes are sent.

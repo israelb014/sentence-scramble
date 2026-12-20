@@ -64,10 +64,12 @@ export function report(err, source = 'caught') {
     let sent = []; try { sent = JSON.parse(localStorage.getItem(SENT) || '[]').filter((t) => now - t < 3600e3); } catch {}
     if (sent.length >= CRASH.maxPerHour) return;
     sent.push(now); localStorage.setItem(SENT, JSON.stringify(sent));
-    fetch(CRASH.server + '/', {
-      method: 'POST', keepalive: true,
+    // ntfy.sh rejects requests with browser Sec-Fetch headers, so reports go through a tiny relay on ib-fix.com
+    // (ibfix/scramble/crash.php), which forwards them to the ntfy topic in config/crash.json.
+    fetch(CRASH.relay, {
+      method: 'POST', keepalive: true, // text/plain body = simple CORS request, no preflight
       body: JSON.stringify({
-        topic: CRASH.topic, title: `Sentence Scramble ${__APP_VERSION__} crash`, tags: ['warning'],
+        title: `Sentence Scramble ${__APP_VERSION__} crash`,
         message: `${msg}\nscreen: ${screenName()} · ${source} · ${navigator.userAgent.slice(0, 120)}\n${stack}`.slice(0, 1800),
       }),
     }).catch(() => {});

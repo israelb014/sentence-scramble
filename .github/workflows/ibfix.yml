@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check the PHP file
-        run: php -l ibfix/scramble/index.php
+        run: php -l ibfix/scramble/index.php && php -l ibfix/scramble/crash.php
       - name: Credentials present?
         id: creds
         env:
